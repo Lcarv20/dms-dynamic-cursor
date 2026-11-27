@@ -24,6 +24,23 @@ make
 
 > Note: If `bin/cursor-recolor` hasn't been built yet when the plugin starts, the daemon will compile it automatically on first run as long as `go` is installed.
 
+## Template
+
+The cursor set embedded in the helper is a two-ink version of [material-bibata-cursor](https://github.com/SakibShahariar/material-bibata-cursor): every pixel is a neutral tone that the recolorer blends between the **body** colour (white in light mode, `#202124` in dark mode) and the **accent** colour (`Theme.primary`). The coloured details of the original set are mapped by meaning:
+
+- the disc of a badge (the `not-allowed` cross, the copy `+`, the `?`, the link icon, ...) becomes the accent, and the glyph on it the body colour,
+- the fill of the corner resize cursors becomes the body colour, like every other resize cursor,
+- the busy wheel becomes an accent pie sweeping over a body-coloured disc.
+
+The template has to stay colour-free, because the recolorer reads only the red channel of each pixel: a red disc and its white cross would both turn into the same colour. `go test` fails if it does not. To rebuild it from a coloured source theme:
+
+```bash
+# The colour build this repository used to ship:
+git show ec65742:cmd/cursor-recolor/assets/template.tar.gz > /tmp/colour-theme.tar.gz
+make template TEMPLATE_SOURCE=/tmp/colour-theme.tar.gz
+make build
+```
+
 ## Credits
 
 The cursor set is based on [material-bibata-cursor](https://github.com/SakibShahariar/material-bibata-cursor) by [Sakib Shahariar](https://github.com/SakibShahariar).

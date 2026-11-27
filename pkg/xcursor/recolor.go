@@ -42,8 +42,12 @@ func IsXcursor(data []byte) bool {
 }
 
 // RecolorBuffer recolors all image chunks in an Xcursor binary in place.
-// The template uses premultiplied grayscale where luminance maps linearly
-// between the body fill color (0) and the outline color (255).
+//
+// It reads the red channel of every pixel as a tone and blends between the
+// body colour (0) and the accent colour (255). That is only meaningful when
+// the template is colour-free and drawn with exactly those two inks:
+// cmd/make-template produces such a template and the tests in this package
+// hold the embedded one to it.
 func RecolorBuffer(data []byte, body, outline color.RGBA) error {
 	if len(data) < 16 {
 		return fmt.Errorf("buffer too short for Xcursor header")
@@ -169,6 +173,14 @@ func ExtractAndRecolor(templateGz []byte, opts RecolorOptions) error {
 			}
 
 			if filepath.Base(filepath.Dir(targetPath)) == "cursors" && IsXcursor(buf) {
+				if n := CountChromatic(buf); n > 0 {
+					// Only the red channel is read below, so a coloured pixel
+					// turns into an arbitrary ink (a red disc and its white
+					// cross both become the accent, hiding the cross). The
+					// shipped template is colour-free, so this means it was
+					// replaced by hand.
+					fmt.Fprintf(os.Stderr, "warning: template cursor %s has %d coloured pixels; regenerate the template with `make template`\n", filepath.Base(header.Name), n)
+				}
 				if err := RecolorBuffer(buf, opts.BodyColor, opts.OutlineColor); err != nil {
 					return fmt.Errorf("recoloring %s: %w", header.Name, err)
 				}
